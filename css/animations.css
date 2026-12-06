@@ -1,0 +1,110 @@
+/* ==========================================================================
+   animations.css — keyframes, screen transitions and reduced-motion rules.
+   Only transform and opacity are animated (GPU-friendly), 150–300 ms.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- screen transitions
+   1) View Transitions API (Chrome, Edge, Safari 18+): animates the <main> snapshot. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; }
+
+::view-transition-old(screen) { animation: vt-out 160ms var(--ease) both; }
+::view-transition-new(screen) { animation: vt-in 260ms var(--ease) both; }
+
+@keyframes vt-out { to { opacity: 0; transform: translateY(-8px) scale(.99); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* 2) CSS fallback for browsers without View Transitions. */
+.screen-enter > * { animation: screen-in 260ms var(--ease) both; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* ---------------------------------------------------------------- set rows in / out */
+.row-enter { animation: row-in 240ms var(--ease) both; }
+.row-exit { animation: row-out 200ms var(--ease) both; pointer-events: none; }
+@keyframes row-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+@keyframes row-out { to { opacity: 0; transform: translateX(24px) scale(.96); } }
+
+/* ---------------------------------------------------------------- stepper value change */
+.bump-up { animation: bump-up 180ms var(--ease); }
+.bump-down { animation: bump-down 180ms var(--ease); }
+@keyframes bump-up { from { opacity: .3; transform: translateY(40%); } }
+@keyframes bump-down { from { opacity: .3; transform: translateY(-40%); } }
+
+/* ---------------------------------------------------------------- modals */
+.modal[open] { animation: sheet-in 260ms var(--ease) both; }
+.modal[open]::backdrop { animation: fade-in 220ms ease both; }
+.modal.is-closing { animation: sheet-out 200ms var(--ease) both; }
+.modal.is-closing::backdrop { animation: fade-out 200ms ease both; }
+@media (min-width: 640px) {
+  .modal[open] { animation-name: pop-in-modal; }
+  .modal.is-closing { animation-name: pop-out-modal; }
+}
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes pop-in-modal { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+@keyframes pop-out-modal { to { opacity: 0; transform: scale(.96); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+.modal--lightbox[open] .lightbox__img { animation: zoom-in 260ms var(--ease) both; }
+@keyframes zoom-in { from { opacity: 0; transform: scale(.85); } }
+
+/* ---------------------------------------------------------------- toasts */
+.toast { animation: toast-in 240ms var(--ease-spring) both; }
+.toast.is-leaving { animation: toast-out 220ms var(--ease) both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(.95); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+
+/* ---------------------------------------------------------------- celebration & feedback */
+.pop-in { animation: pop 420ms var(--ease-spring) both; }
+@keyframes pop {
+  0% { transform: scale(.4); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+[data-style="bro"] .done-badge.pop-in { animation-name: pop-bro; }
+@keyframes pop-bro {
+  0% { transform: scale(.4) rotate(-20deg); opacity: 0; }
+  70% { transform: scale(1.1) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-3deg); }
+}
+
+.unlock-pop { animation: unlock 420ms var(--ease-spring) both; }
+@keyframes unlock {
+  0% { transform: scale(.92); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(-50%, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(var(--dy) + 180px)) rotate(var(--rot)); }
+}
+
+/* ---------------------------------------------------------------- ambient */
+@keyframes pulse { 50% { transform: scale(.6); opacity: .5; } }
+@keyframes ping {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}
+@keyframes blink { to { visibility: hidden; } }
+@keyframes tick { 50% { transform: scale(1.06); } }
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* ---------------------------------------------------------------- reduced motion
+   Respect the OS setting: no movement, near-instant state changes. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-old(screen),
+  ::view-transition-new(screen) { animation: none !important; }
+  .confetti { display: none; }
+  .pulse-dot, .boot__dot, .timer-face__dot { animation: none !important; }
+}

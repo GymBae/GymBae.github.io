@@ -1,0 +1,267 @@
+/* ==========================================================================
+   themes.css — 2 styles × 2 modes = 4 themes, all driven by CSS variables.
+     <html data-style="girl|bro" data-mode="light|dark">
+   Style sets shape + type; style+mode sets colors.
+   Text/background pairs were chosen to meet WCAG AA (≥ 4.5:1 for text).
+   ========================================================================== */
+
+:root {
+  --dur-fast: 150ms;
+  --dur: 220ms;
+  --dur-slow: 300ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* ---------------------------------------------------------------- GIRL shape & type */
+[data-style="girl"] {
+  --font-body: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Quicksand", "Comfortaa",
+               "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-body);
+  --heading-weight: 800;
+  --heading-transform: none;
+  --heading-tracking: -0.01em;
+  --radius: 22px;
+  --radius-sm: 14px;
+  --radius-btn: 999px;
+  --radius-pill: 999px;
+  --btn-transform: none;
+  --btn-tracking: 0;
+  --btn-weight: 700;
+  --border-w: 1px;
+}
+
+/* ---------------------------------------------------------------- BRO shape & type */
+[data-style="bro"] {
+  --font-body: "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, -apple-system, sans-serif;
+  --font-display: "Bahnschrift", "DIN Condensed", "DIN Alternate", "Barlow Condensed", "Roboto Condensed",
+                  "Arial Narrow", "Helvetica Neue", Impact, system-ui, sans-serif;
+  --heading-weight: 800;
+  --heading-transform: uppercase;
+  --heading-tracking: 0.03em;
+  --radius: 4px;
+  --radius-sm: 3px;
+  --radius-btn: 3px;
+  --radius-pill: 3px;
+  --btn-transform: uppercase;
+  --btn-tracking: 0.06em;
+  --btn-weight: 800;
+  --border-w: 2px;
+}
+
+/* ---------------------------------------------------------------- GIRL · LIGHT (pastel, airy) */
+[data-style="girl"][data-mode="light"] {
+  color-scheme: light;
+  --meta-color: #fff5f8;
+  --bg: #fff5f8;
+  --bg-gradient:
+    radial-gradient(900px 520px at 0% -10%, #ffdde9 0%, transparent 60%),
+    radial-gradient(800px 480px at 110% 5%, #ecdfff 0%, transparent 58%),
+    radial-gradient(800px 600px at 50% 115%, #ffe6d6 0%, transparent 60%);
+  --surface: #ffffff;
+  --surface-2: #fff0f5;
+  --surface-3: #f5eafc;
+  --glass: rgba(255, 245, 248, .82);
+  --text: #3b1f45;
+  --text-muted: #6d4f76;
+  --border: #f0d3e1;
+  --primary: #b8326f;
+  --primary-2: #8a4fc4;
+  --on-primary: #ffffff;
+  --primary-text: #a52a63;
+  --primary-soft: #ffe0ee;
+  --on-primary-soft: #85204f;
+  --accent: #7a50c8;
+  --on-accent: #ffffff;
+  --accent-text: #6a42b5;
+  --accent-soft: #eee4ff;
+  --success: #23774f;
+  --on-success: #ffffff;
+  --success-text: #1f6b47;
+  --success-soft: #dcf5e8;
+  --danger: #be2a40;
+  --on-danger: #ffffff;
+  --danger-text: #b0243a;
+  --warning-text: #8f4a00;
+  --warning-soft: #ffeedb;
+  --gold: #8a5c00;
+  --gold-soft: #fff1cc;
+  --focus: #7a50c8;
+  --link: #a52a63;
+  --shadow: 0 6px 20px rgba(184, 50, 111, .10), 0 1px 3px rgba(59, 31, 69, .06);
+  --shadow-lg: 0 18px 50px rgba(122, 80, 200, .22);
+  --ring-track: #f6dbe8;
+  --ring-a: #e0569a;
+  --ring-b: #9b6ae0;
+  --ring-end: #be2a40;
+  --chart-1: #b8326f;
+  --chart-2: #7a50c8;
+  --scrim: rgba(59, 31, 69, .38);
+  --confetti-1: #ff8fbf; --confetti-2: #b897ff; --confetti-3: #ffc49b; --confetti-4: #7fd6c2;
+}
+
+/* ---------------------------------------------------------------- GIRL · DARK (plum + rose/lilac) */
+[data-style="girl"][data-mode="dark"] {
+  color-scheme: dark;
+  --meta-color: #1f1023;
+  --bg: #1f1023;
+  --bg-gradient:
+    radial-gradient(900px 520px at 0% -10%, rgba(214, 92, 160, .22) 0%, transparent 60%),
+    radial-gradient(800px 480px at 110% 5%, rgba(150, 110, 230, .20) 0%, transparent 58%),
+    radial-gradient(800px 600px at 50% 115%, rgba(255, 160, 130, .10) 0%, transparent 60%);
+  --surface: #2c1832;
+  --surface-2: #38203f;
+  --surface-3: #44294c;
+  --glass: rgba(31, 16, 35, .82);
+  --text: #fbeef7;
+  --text-muted: #d4bad9;
+  --border: #523460;
+  --primary: #f59cc4;
+  --primary-2: #cba6ff;
+  --on-primary: #3a0f2a;
+  --primary-text: #f7a8cc;
+  --primary-soft: #4d2443;
+  --on-primary-soft: #ffd0e5;
+  --accent: #c9a7ff;
+  --on-accent: #2a1544;
+  --accent-text: #d4b8ff;
+  --accent-soft: #3b2a58;
+  --success: #7fdcb0;
+  --on-success: #0f2e20;
+  --success-text: #8be3bb;
+  --success-soft: #1e3b30;
+  --danger: #ff8a9a;
+  --on-danger: #3a0a14;
+  --danger-text: #ff9aa8;
+  --warning-text: #ffc58a;
+  --warning-soft: #4a3020;
+  --gold: #ffd36e;
+  --gold-soft: #4a3a1a;
+  --focus: #e9c9ff;
+  --link: #f7a8cc;
+  --shadow: 0 6px 22px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, .55);
+  --ring-track: #44294c;
+  --ring-a: #f59cc4;
+  --ring-b: #c9a7ff;
+  --ring-end: #ff8a9a;
+  --chart-1: #f59cc4;
+  --chart-2: #c9a7ff;
+  --scrim: rgba(10, 2, 12, .6);
+  --confetti-1: #f59cc4; --confetti-2: #c9a7ff; --confetti-3: #ffc49b; --confetti-4: #8be3bb;
+}
+
+/* ---------------------------------------------------------------- BRO · DARK (charcoal + orange/electric blue) */
+[data-style="bro"][data-mode="dark"] {
+  color-scheme: dark;
+  --meta-color: #0c0d0f;
+  --bg: #0c0d0f;
+  --bg-gradient:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 14px),
+    linear-gradient(180deg, #14161a 0%, #0c0d0f 45%);
+  --surface: #16181c;
+  --surface-2: #1f2227;
+  --surface-3: #2a2e35;
+  --glass: rgba(12, 13, 15, .86);
+  --text: #f3f5f7;
+  --text-muted: #a9b1bc;
+  --border: #30353d;
+  --primary: #ff6b1a;
+  --primary-2: #ff8a3d;
+  --on-primary: #111111;
+  --primary-text: #ff8a47;
+  --primary-soft: #2e1b10;
+  --on-primary-soft: #ffb27f;
+  --accent: #33b1ff;
+  --on-accent: #04121c;
+  --accent-text: #5cc2ff;
+  --accent-soft: #0d2636;
+  --success: #3ddc84;
+  --on-success: #04140a;
+  --success-text: #4ee391;
+  --success-soft: #0f2a1b;
+  --danger: #ff5c5c;
+  --on-danger: #1a0303;
+  --danger-text: #ff7b7b;
+  --warning-text: #ffb454;
+  --warning-soft: #33240f;
+  --gold: #ffc940;
+  --gold-soft: #33290d;
+  --focus: #33b1ff;
+  --link: #5cc2ff;
+  --shadow: 0 4px 0 rgba(0, 0, 0, .5);
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, .7);
+  --ring-track: #24282e;
+  --ring-a: #ff6b1a;
+  --ring-b: #ff9f1a;
+  --ring-end: #33b1ff;
+  --chart-1: #ff6b1a;
+  --chart-2: #33b1ff;
+  --scrim: rgba(0, 0, 0, .7);
+  --confetti-1: #ff6b1a; --confetti-2: #33b1ff; --confetti-3: #f3f5f7; --confetti-4: #ffc940;
+}
+
+/* ---------------------------------------------------------------- BRO · LIGHT (white/grey + navy/orange) */
+[data-style="bro"][data-mode="light"] {
+  color-scheme: light;
+  --meta-color: #eef1f5;
+  --bg: #eef1f5;
+  --bg-gradient:
+    repeating-linear-gradient(-45deg, rgba(19, 49, 92, .02) 0 2px, transparent 2px 14px),
+    linear-gradient(180deg, #f7f9fb 0%, #eef1f5 45%);
+  --surface: #ffffff;
+  --surface-2: #f3f5f8;
+  --surface-3: #e3e8ef;
+  --glass: rgba(238, 241, 245, .88);
+  --text: #0d1b2e;
+  --text-muted: #46566c;
+  --border: #cdd5e0;
+  --primary: #13315c;
+  --primary-2: #1d4a85;
+  --on-primary: #ffffff;
+  --primary-text: #13315c;
+  --primary-soft: #dde6f3;
+  --on-primary-soft: #13315c;
+  --accent: #c2410c;
+  --on-accent: #ffffff;
+  --accent-text: #b13b0a;
+  --accent-soft: #ffe8db;
+  --success: #17703f;
+  --on-success: #ffffff;
+  --success-text: #146337;
+  --success-soft: #dff3e7;
+  --danger: #b42318;
+  --on-danger: #ffffff;
+  --danger-text: #a51f15;
+  --warning-text: #8a4300;
+  --warning-soft: #ffefdb;
+  --gold: #8a5a00;
+  --gold-soft: #fff1cc;
+  --focus: #c2410c;
+  --link: #1d4a85;
+  --shadow: 0 3px 0 rgba(13, 27, 46, .10), 0 1px 2px rgba(13, 27, 46, .08);
+  --shadow-lg: 0 18px 50px rgba(13, 27, 46, .25);
+  --ring-track: #dfe5ee;
+  --ring-a: #c2410c;
+  --ring-b: #ea6a1f;
+  --ring-end: #13315c;
+  --chart-1: #13315c;
+  --chart-2: #c2410c;
+  --scrim: rgba(13, 27, 46, .5);
+  --confetti-1: #13315c; --confetti-2: #c2410c; --confetti-3: #f59e0b; --confetti-4: #64748b;
+}
+
+/* ---------------------------------------------------------------- smooth theme switching
+   Enabled briefly by js/theme.js only while switching, so normal interactions stay snappy. */
+.theme-anim,
+.theme-anim *,
+.theme-anim *::before,
+.theme-anim *::after {
+  transition:
+    background-color var(--dur-slow) ease,
+    color var(--dur-slow) ease,
+    border-color var(--dur-slow) ease,
+    fill var(--dur-slow) ease,
+    stroke var(--dur-slow) ease,
+    box-shadow var(--dur-slow) ease !important;
+}
