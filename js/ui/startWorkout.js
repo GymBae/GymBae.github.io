@@ -41,7 +41,7 @@ export async function startAdHoc() {
 }
 
 export function render(root) {
-  const { plans } = store.get();
+  const plans = store.myPlans();
 
   const list = plans.length
     ? h('ul', { class: 'plan-pick-list' }, plans.map((p) => h('li', null,

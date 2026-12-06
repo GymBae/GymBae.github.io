@@ -32,6 +32,7 @@ js/
   ui/                   One module per screen (home, plans, planEditor, startWorkout,
                         workout + workoutSetup/Pick/Exercise/Recap, summary, history,
                         exerciseProgress, settings)
+data/                   Synced plans (data/plans-ness.json, data/plans-oussama.json)
 gifs/                   Put your own exercise GIFs here (see gifs/README.md)
 icons/                  App icons
 ```
@@ -44,7 +45,7 @@ ES modules and service workers **don't work from `file://`**, so double-clicking
 
 ```bash
 # Python 3 (installed on most computers)
-cd path/to/GymBae
+cd path/to/liftlog
 python3 -m http.server 8000
 ```
 
@@ -58,18 +59,18 @@ To test on your phone over Wi-Fi, open `http://<your-computer-ip>:8000`. Note th
 
 ## Deploy to GitHub Pages (step by step)
 
-1. **Create a repository.** On github.com, click **+ → New repository**, give it a name (for example `GymBae`), make it **Public**, and click **Create repository**.
+1. **Create a repository.** On github.com, click **+ → New repository**, give it a name (for example `liftlog`), make it **Public**, and click **Create repository**.
 2. **Upload the files.** On the new repo page, click **uploading an existing file**. Drag in *the contents* of the project folder (`index.html`, `manifest.json`, `sw.js`, `README.md` and the `css`, `js`, `gifs`, `icons` folders). `index.html` must sit at the root of the repo, not inside a sub-folder. Click **Commit changes**.
-   *(Or with git: `git init && git add . && git commit -m "GymBae" && git branch -M main && git remote add origin https://github.com/<you>/GymBae.git && git push -u origin main`)*
+   *(Or with git: `git init && git add . && git commit -m "GymBae" && git branch -M main && git remote add origin https://github.com/<you>/liftlog.git && git push -u origin main`)*
 3. **Turn on Pages.** In the repo, go to **Settings → Pages**. Under **Build and deployment**, set **Source: Deploy from a branch**, then **Branch: `main`** and folder **`/ (root)`**, and click **Save**.
-4. **Wait about a minute** and refresh the Pages settings. You'll see *"Your site is live at `https://<you>.github.io/GymBae/`"*.
+4. **Wait about a minute** and refresh the Pages settings. You'll see *"Your site is live at `https://<you>.github.io/liftlog/`"*.
 5. Open that link. Done!
 
-The app uses only relative paths and hash URLs (`#/plans`), so it works from the `/GymBae/` sub-path with no extra configuration.
+The app uses only relative paths and hash URLs (`#/plans`), so it works from the `/liftlog/` sub-path with no extra configuration.
 
 ### Updating the app later
 
-Upload or commit the changed files. Then **bump `VERSION` in `sw.js`** (for example `GymBae-v1.0.1`) so phones pick up the new version. Users get the update on their next visit or the one after (the service worker refreshes in the background).
+Upload or commit the changed files. Then **bump `VERSION` in `sw.js`** (for example `gymbae-v1.1.1`) so phones pick up the new version. Users get the update on their next visit or the one after (the service worker refreshes in the background).
 
 ---
 
@@ -90,12 +91,42 @@ After the first load, the app works fully offline (in the gym basement too). It 
 - **Everything stays on your device.** There is no server and no account. All data is one JSON object:
   `{ schemaVersion, settings, plans, workouts, history }`, saved in the browser's `localStorage`.
 - **Uploaded GIFs** are stored in the browser's **IndexedDB**, because localStorage is too small for them. The JSON only stores a reference id.
-- **Export data** (Settings) downloads `GymBae-backup-YYYY-MM-DD.json`. Leave *"Include uploaded GIFs"* ticked to embed your uploaded GIFs in the file (this makes the file bigger).
+- **Export data** (Settings) downloads `gymbae-backup-YYYY-MM-DD.json`. Leave *"Include uploaded GIFs"* ticked to embed your uploaded GIFs in the file (this makes the file bigger).
 - **Import data** reads a backup file, validates it, shows what it contains and **asks for confirmation before replacing** everything currently in the app.
 - **Reset all data** deletes everything (plans, history, the current workout, GIFs, settings) after confirmation, and restores the two sample plans.
 - **Export regularly.** Clearing your browser's site data, or uninstalling the home-screen app on some phones, deletes the data. A backup file is your safety net, and it's also how you move to a new phone.
 - **Data format versioning:** `schemaVersion` plus the `migrate()` function in `js/store.js` let future versions upgrade old data and old backups automatically.
 - If the saved data is ever damaged, the app starts fresh, tells you, and lets you download the damaged data.
+
+---
+
+## Two people, and saving plans to GitHub
+
+**Profiles.** The first time the app opens on a device it asks *Who's training?* (Ness or Oussama). Ness gets **Girl · Dark**, Oussama gets **Bro · Dark** (both can change it in Settings, and Settings also lets you switch person). Each person only sees their own plans. This separates the plans on the screen. It is not a security lock, and if the repository is public anyone can read the plan files.
+
+**Where plans are saved.** Every time a plan is saved or deleted, GymBae commits it to your repository:
+
+```
+data/plans-ness.json
+data/plans-oussama.json
+```
+
+On a new phone, or after clearing the browser, the plans come back from these files. Uploaded GIFs are not stored in GitHub, so use the **Repo** or **URL** GIF option for GIFs that should follow a plan.
+
+**One-time setup on each device (about 2 minutes):**
+
+1. On github.com open your profile picture, then **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. Give it a name such as `GymBae`, choose the longest expiration offered, and under **Repository access** pick **Only select repositories** and choose the GymBae repository.
+3. Under **Permissions → Repository permissions**, set **Contents** to **Read and write**. Generate the token and copy it (it starts with `github_pat_`; you only see it once).
+4. In GymBae open **Settings → GitHub backup of plans**, enter your GitHub username, the repository name and branch (`main`), paste the token, and tap **Save & test connection**.
+
+Notes:
+- **Never put the token in the code or in the repository.** GitHub revokes tokens it finds in public repos. GymBae keeps it only in that device's browser storage, and it is not included in data exports.
+- When the token expires, create a new one and paste it again.
+- Without a token the app still works. Plans stay on the device, and it can read the published `data/*.json` files (read-only).
+- If you are offline when you save, the change waits and is sent automatically when you are back online.
+- Each save is a commit, so GitHub Pages rebuilds the site; this is normal.
+- Settings → Rest, history, and exports stay on the device. Only plans are synced.
 
 ---
 
@@ -119,4 +150,4 @@ Timers use timestamps, so they stay correct if the screen locks or you switch ap
 
 - **Default rest time, sound, vibration, style and mode**: Settings.
 - **Colors**: edit the variables in `css/themes.css` (one block per theme).
-- **Sample plans**: `samplePlans()` in `js/store.js`.
+

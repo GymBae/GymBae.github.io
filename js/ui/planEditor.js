@@ -14,7 +14,7 @@ import { toast } from '../components/toast.js';
 import { navigate, setLeaveGuard } from '../router.js';
 
 export function render(root, { id }) {
-  const existing = id === 'new' ? null : store.get().plans.find((p) => p.id === id);
+  const existing = id === 'new' ? null : store.myPlans().find((p) => p.id === id);
   if (id !== 'new' && !existing) {
     root.append(screen('', header({ title: 'Plan not found', back: '/plans' }),
       body(emptyState({ icon: 'plans', title: 'This plan doesn’t exist', text: 'It may have been deleted.' }))));
@@ -151,7 +151,7 @@ export function render(root, { id }) {
       nameInput.focus();
       return;
     }
-    const clash = store.get().plans.find((p) => p.id !== draft.id && p.name.trim().toLowerCase() === name.toLowerCase());
+    const clash = store.myPlans().find((p) => p.id !== draft.id && p.name.trim().toLowerCase() === name.toLowerCase());
     if (clash) {
       const ok = await confirmDialog({ title: 'Name already used', message: `You already have a plan called “${clash.name}”. Save anyway?`, confirmLabel: 'Save anyway' });
       if (!ok) return;

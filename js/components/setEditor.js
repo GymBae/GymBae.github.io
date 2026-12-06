@@ -6,7 +6,6 @@
  */
 import { h, animateOut } from '../utils.js';
 import { createStepper } from './stepper.js';
-import { icon } from './icons.js';
 import * as ws from '../workoutState.js';
 
 export function setEditor(exId, { onChange } = {}) {
@@ -64,21 +63,11 @@ export function setEditor(exId, { onChange } = {}) {
     });
   }
 
-  function rebuild() {
-    rowsEl.replaceChildren(...getEx().sets.map(rowEl));
-  }
-
-  rebuild();
-
-  const fillBtn = h('button', {
-    type: 'button', class: 'btn btn--ghost btn--sm',
-    onClick: () => { ws.fillDown(exId); rebuild(); changed(); },
-  }, icon('down'), h('span', { class: 'btn__label' }, 'Copy first set to all'));
+  rowsEl.replaceChildren(...getEx().sets.map(rowEl));
 
   return h('div', { class: 'set-editor' },
     h('div', { class: 'set-editor__count' },
       h('span', { class: 'set-editor__count-label' }, 'Sets'),
       countStepper.el),
-    rowsEl,
-    h('div', { class: 'set-editor__tools' }, fillBtn));
+    rowsEl);
 }

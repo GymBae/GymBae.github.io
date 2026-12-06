@@ -87,6 +87,11 @@
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent); }
   100% { box-shadow: 0 0 0 12px transparent; }
 }
+@keyframes bar-in { from { opacity: 0; transform: translateY(-100%); } }
+@keyframes ping-light {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--on-primary) 60%, transparent); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}
 @keyframes blink { to { visibility: hidden; } }
 @keyframes tick { 50% { transform: scale(1.06); } }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }

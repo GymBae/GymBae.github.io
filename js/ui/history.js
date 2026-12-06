@@ -2,7 +2,7 @@
  * ui/history.js — list of past workouts by date, and the detail view of one workout.
  */
 import * as store from '../store.js';
-import { h, fmtDate, fmtDateTime, fmtDuration, fmtVolume, fmtClock, fmtNum, plural } from '../utils.js';
+import { h, fmtDate, fmtDateTime, fmtDuration, fmtClock, fmtNum, plural } from '../utils.js';
 import { screen, header, body, emptyState, button, iconButton, statTile, badge, actionBar } from '../components/ui.js';
 import { icon } from '../components/icons.js';
 import { gifThumb } from '../components/gif.js';
@@ -37,7 +37,7 @@ export function renderList(root) {
             h('span', { class: 'history-item__wd' }, new Date(w.endedAt).toLocaleDateString(undefined, { weekday: 'short' }))),
           h('span', { class: 'list-item__main' },
             h('strong', null, w.planName),
-            h('span', { class: 'muted' }, `${fmtDuration(w.durationMs)} · ${plural(w.exercises.length, 'exercise')} · ${fmtVolume(w.totalVolume)}`)),
+            h('span', { class: 'muted' }, `${fmtDuration(w.durationMs)} · ${plural(w.exercises.length, 'exercise')}`)),
           w.prs?.length ? badge(String(w.prs.length), 'gold', 'trophy') : null,
           icon('right')))))));
   }
@@ -77,7 +77,7 @@ export function renderDetail(root, { id }) {
       h('div', { class: 'stats-grid' },
         statTile('Total time', fmtDuration(w.durationMs), { ic: 'timer' }),
         statTile('Exercises', String(w.exercises.length), { ic: 'dumbbell' }),
-        statTile('Volume', fmtVolume(w.totalVolume), { ic: 'fire', accent: true })),
+        statTile('Sets', String(w.exercises.reduce((n, e) => n + e.sets.length, 0)), { ic: 'fire', accent: true })),
       w.exercises.map((e) => h('article', { class: 'card history-ex' },
         h('div', { class: 'history-ex__head' },
           gifThumb(e.gif, { size: 'md', alt: `How to do ${e.name}` }),
@@ -91,7 +91,7 @@ export function renderDetail(root, { id }) {
           h('span', null, `${s.reps} × ${fmtNum(s.weight)} kg`),
           h('span', { class: 'muted mono' }, s.durationMs ? fmtClock(s.durationMs) : '')))),
         h('p', { class: 'history-ex__stats muted' },
-          `${fmtDuration(e.durationMs || 0)} total · ${fmtDuration(e.restMs || 0)} rest · ${fmtVolume(e.volume)} volume`))),
+          `${fmtDuration(e.durationMs || 0)} total · ${fmtDuration(e.restMs || 0)} rest`))),
       w.skipped?.length ? h('p', { class: 'muted' }, `Skipped: ${w.skipped.join(', ')}`) : null),
     actionBar(button({ label: 'Back to history', icon: 'left', variant: 'secondary', block: true, onClick: () => navigate('/history') }))));
 }

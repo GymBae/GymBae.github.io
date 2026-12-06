@@ -4,13 +4,12 @@
  * lets the user correct reps/weight with steppers, shows stats, then saves.
  */
 import * as ws from '../workoutState.js';
-import { h, fmtClock, fmtDuration, fmtVolume, fmtNum, sum } from '../utils.js';
+import { h, fmtClock, fmtDuration, fmtNum, sum } from '../utils.js';
 import { header, body, actionBar, button, statTile } from '../components/ui.js';
 import { icon } from '../components/icons.js';
 import { createStepper } from '../components/stepper.js';
 import { celebrate } from '../components/confetti.js';
 import { toast } from '../components/toast.js';
-import { setsVolume } from '../stats.js';
 
 export function recapView(host, a) {
   const ex = ws.findEx(a, a.cur.exId);
@@ -20,9 +19,6 @@ export function recapView(host, a) {
 
   const totalMs = Math.max(0, (run.endedAt || Date.now()) - (run.startedAt || Date.now()));
   const restMs = sum(run.restDurations);
-
-  const volumeEl = h('span', { class: 'stat__value' }, fmtVolume(setsVolume(rows)));
-  const updateVolume = () => { volumeEl.textContent = fmtVolume(setsVolume(rows)); };
 
   const rowsHost = h('div', { class: 'recap-rows' });
   const bar = h('div', { class: 'action-bar__inner' });
@@ -41,8 +37,8 @@ export function recapView(host, a) {
         list: 'set-label-suggestions', 'aria-label': `Name of set ${i + 1}`,
         onChange: (e) => { r.label = e.target.value.trim() || String(i + 1); e.target.value = r.label; },
       });
-      const reps = createStepper({ value: r.reps, min: 0, max: 100, size: 'sm', label: `Reps done in set ${i + 1}`, onChange: (v) => { r.reps = v; updateVolume(); } });
-      const weight = createStepper({ value: r.weight, min: 0, max: 500, step: 2.5, decimals: 2, unit: 'kg', size: 'sm', label: `Weight in kilograms for set ${i + 1}`, onChange: (v) => { r.weight = v; updateVolume(); } });
+      const reps = createStepper({ value: r.reps, min: 0, max: 100, size: 'sm', label: `Reps done in set ${i + 1}`, onChange: (v) => { r.reps = v; } });
+      const weight = createStepper({ value: r.weight, min: 0, max: 500, step: 2.5, decimals: 2, unit: 'kg', size: 'sm', label: `Weight in kilograms for set ${i + 1}`, onChange: (v) => { r.weight = v; } });
       return h('div', { class: 'set-row row-enter' },
         h('div', { class: 'set-row__head' },
           h('span', { class: 'set-row__num', 'aria-hidden': 'true' }, String(i + 1)),
@@ -78,11 +74,10 @@ export function recapView(host, a) {
     header({ title: 'Exercise complete!', subtitle: ex.name }),
     body(
       h('div', { class: 'recap-hero' }, h('div', { class: 'done-badge pop-in' }, icon('check'))),
-      h('div', { class: 'stats-grid stats-grid--4' },
+      h('div', { class: 'stats-grid' },
         statTile('Total time', fmtDuration(totalMs), { ic: 'timer' }),
         statTile('Rest time', fmtDuration(restMs), { ic: 'history' }),
-        statTile('Avg. per set', fmtClock(sum(run.setDurations) / Math.max(1, run.setDurations.length)), { ic: 'play' }),
-        h('div', { class: 'stat stat--accent' }, icon('dumbbell', 'stat__icon'), volumeEl, h('span', { class: 'stat__label' }, 'Volume'))),
+        statTile('Avg. per set', fmtClock(sum(run.setDurations) / Math.max(1, run.setDurations.length)), { ic: 'play', accent: true })),
       question,
       editHint,
       rowsHost),

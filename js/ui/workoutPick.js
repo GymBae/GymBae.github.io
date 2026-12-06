@@ -3,7 +3,7 @@
  * can be picked again, and exercises can be added on the fly.
  */
 import * as ws from '../workoutState.js';
-import { h, plural, fmtClock, fmtDuration, fmtVolume } from '../utils.js';
+import { h, plural, fmtClock, fmtDuration } from '../utils.js';
 import { header, body, actionBar, button, iconButton, badge, sectionTitle } from '../components/ui.js';
 import { icon } from '../components/icons.js';
 import { gifThumb } from '../components/gif.js';
@@ -47,7 +47,7 @@ export function pickView(host, a, { refresh }) {
       : ex.status === 'skipped' ? badge('Skipped', 'warning', 'skip')
         : null;
     const meta = isDone
-      ? `${describeSets(ex.result.sets)} · ${fmtVolume(ex.result.volume)}`
+      ? `${describeSets(ex.result.sets)} · ${fmtDuration(ex.result.durationMs)}`
       : setsSummary(ex);
 
     const main = h('button', {
@@ -76,7 +76,7 @@ export function pickView(host, a, { refresh }) {
           h('span', { class: 'set-table__label' }, s.label),
           h('span', null, `${s.reps} × ${s.weight} kg`),
           h('span', { class: 'muted mono' }, fmtClock(s.durationMs))))),
-        h('p', { class: 'muted' }, `${fmtDuration(r.durationMs)} total · ${fmtVolume(r.volume)} volume`)),
+        h('p', { class: 'muted' }, `${fmtDuration(r.durationMs)} total`)),
     });
   }
 

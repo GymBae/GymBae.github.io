@@ -3,7 +3,7 @@
  * Read-only queries over the data: exercise library, last performance,
  * personal bests, progress series and PR detection.
  */
-import { get } from './store.js';
+import { get, myPlans } from './store.js';
 import { fmtNum, startOfWeek, sum } from './utils.js';
 
 /** Case/space-insensitive key so "bench press" and "Bench  Press" match. */
@@ -26,13 +26,13 @@ export function exerciseLibrary() {
   for (const w of [...d.history].reverse()) {
     for (const e of w.exercises) {
       const k = normName(e.name);
-      if (k) map.set(k, { name: e.name, sets: e.sets?.length || 0, notes: e.notes || '', gif: e.gif || null });
+      if (k) map.set(k, { name: e.name, sets: e.sets?.length || 0, weight: maxWeight(e.sets), notes: e.notes || '', gif: e.gif || null });
     }
   }
-  for (const p of d.plans) {
+  for (const p of myPlans(d)) {
     for (const e of p.exercises) {
       const k = normName(e.name);
-      if (k) map.set(k, { name: e.name, sets: e.sets || 0, notes: e.notes || '', gif: e.gif || null });
+      if (k) map.set(k, { name: e.name, sets: e.sets || 0, weight: e.weight || 0, notes: e.notes || '', gif: e.gif || null });
     }
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -81,7 +81,7 @@ export function progressFor(name) {
 /** Personal bests for an exercise over a given history list. */
 export function personalBests(name, history = get().history) {
   const k = normName(name);
-  const pb = { sessions: 0, maxWeight: 0, maxWeightReps: 0, maxWeightDate: null, bestVolume: 0, bestVolumeDate: null, bestReps: 0 };
+  const pb = { sessions: 0, maxWeight: 0, maxWeightReps: 0, maxWeightDate: null, bestReps: 0 };
   for (const w of history) {
     const e = w.exercises.find((x) => normName(x.name) === k);
     if (!e) continue;
@@ -94,8 +94,6 @@ export function personalBests(name, history = get().history) {
       }
       if (reps > pb.bestReps) pb.bestReps = reps;
     }
-    const vol = e.volume ?? setsVolume(e.sets);
-    if (vol > pb.bestVolume) { pb.bestVolume = vol; pb.bestVolumeDate = w.endedAt; }
   }
   return pb;
 }
@@ -110,9 +108,7 @@ export function computePRs(exercises, priorHistory) {
     const prev = personalBests(e.name, priorHistory);
     if (!prev.sessions) continue;
     const mw = maxWeight(e.sets);
-    const vol = e.volume ?? setsVolume(e.sets);
     if (mw > prev.maxWeight) prs.push({ name: e.name, type: 'weight', value: mw, previous: prev.maxWeight });
-    if (vol > prev.bestVolume) prs.push({ name: e.name, type: 'volume', value: vol, previous: prev.bestVolume });
   }
   return prs;
 }
@@ -133,5 +129,5 @@ export function weekCount() {
 
 export function totals() {
   const h = get().history;
-  return { workouts: h.length, volume: sum(h.map((w) => w.totalVolume || 0)) };
+  return { workouts: h.length, timeMs: sum(h.map((w) => w.durationMs || 0)) };
 }

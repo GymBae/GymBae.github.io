@@ -8,9 +8,9 @@
  *
  * After changing any file, bump VERSION so users get the update.
  */
-const VERSION = 'liftlog-v1.0.0';
+const VERSION = 'gymbae-v1.2.0';
 const SHELL_CACHE = `${VERSION}-shell`;
-const MEDIA_CACHE = 'liftlog-media-v1';
+const MEDIA_CACHE = 'gymbae-media-v1';
 
 const SHELL = [
   './',
@@ -39,6 +39,9 @@ const SHELL = [
   './js/components/gif.js',
   './js/components/confetti.js',
   './js/components/chart.js',
+  './js/components/workoutBar.js',
+  './js/sync.js',
+  './js/ui/githubCard.js',
   './js/components/setEditor.js',
   './js/components/exerciseDialog.js',
   './js/ui/home.js',
@@ -54,17 +57,19 @@ const SHELL = [
   './js/ui/history.js',
   './js/ui/exerciseProgress.js',
   './js/ui/settings.js',
-  './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
 ];
 
+// Cached when present, but a missing file never breaks the install.
+const OPTIONAL = ['./icons/favicon.png', './icons/logo.png'];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => cache.addAll(SHELL).then(() => Promise.all(OPTIONAL.map((u) => cache.add(u).catch(() => {})))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -73,7 +78,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys
-        .filter((k) => k.startsWith('liftlog-') && k !== SHELL_CACHE && k !== MEDIA_CACHE)
+        .filter((k) => (k.startsWith('liftlog-') || k.startsWith('gymbae-')) && k !== SHELL_CACHE && k !== MEDIA_CACHE)
         .map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
@@ -83,6 +88,9 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // Synced plans (data/*.json) must never come from a cache: let the browser go to the network.
+  if (new URL(req.url).pathname.includes('/data/')) return;
 
   // Page loads: try the network (fresh deploys), fall back to the cached shell offline.
   if (req.mode === 'navigate') {

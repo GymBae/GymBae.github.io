@@ -1,9 +1,9 @@
 /**
- * ui/summary.js — end-of-workout summary: total time, exercises done, volume, new PRs.
+ * ui/summary.js — end-of-workout summary: total time, exercises done, new PRs.
  * Ad-hoc workouts can be saved as a plan from here.
  */
 import * as store from '../store.js';
-import { h, uid, fmtDuration, fmtVolume, fmtKg, plural, fmtDateTime } from '../utils.js';
+import { h, uid, fmtDuration, fmtKg, plural, fmtDateTime } from '../utils.js';
 import { screen, header, body, actionBar, button, statTile, sectionTitle, emptyState } from '../components/ui.js';
 import { icon } from '../components/icons.js';
 import { promptDialog } from '../components/modal.js';
@@ -47,7 +47,7 @@ export function render(root, { id }) {
   }
   renderSaveBtn();
 
-  const prs = entry.prs || [];
+  const prs = (entry.prs || []).filter((p) => p.type === 'weight');
 
   root.append(screen('screen--summary',
     header({ title: 'Workout complete', subtitle: `${entry.planName} · ${fmtDateTime(entry.endedAt)}` }),
@@ -58,22 +58,20 @@ export function render(root, { id }) {
       h('div', { class: 'stats-grid' },
         statTile('Total time', fmtDuration(entry.durationMs), { ic: 'timer' }),
         statTile('Exercises', String(entry.exercises.length), { ic: 'dumbbell' }),
-        statTile('Volume', fmtVolume(entry.totalVolume), { ic: 'fire', accent: true })),
+        statTile('Sets', String(entry.exercises.reduce((n, e) => n + e.sets.length, 0)), { ic: 'fire', accent: true })),
       prs.length ? sectionTitle('New personal records') : null,
       prs.length ? h('ul', { class: 'list' }, prs.map((p) => h('li', { class: 'list-item list-item--pr' },
         icon('trophy', 'list-item__icon list-item__icon--gold'),
         h('span', { class: 'list-item__main' },
           h('strong', null, p.name),
-          h('span', { class: 'muted' }, p.type === 'weight'
-            ? `Heaviest weight: ${fmtKg(p.value)} (was ${fmtKg(p.previous)})`
-            : `Best volume: ${fmtVolume(p.value)} (was ${fmtVolume(p.previous)})`))))) : null,
+          h('span', { class: 'muted' }, `Heaviest weight: ${fmtKg(p.value)} (was ${fmtKg(p.previous)})`))))) : null,
       sectionTitle('Exercises'),
       h('ul', { class: 'list' }, entry.exercises.map((e) => h('li', null,
         h('button', { type: 'button', class: 'list-item', onClick: () => navigate(`/exercise/${encodeURIComponent(e.name)}`) },
           h('span', { class: 'list-item__main' },
             h('strong', null, e.name),
             h('span', { class: 'muted' }, `${describeSets(e.sets)} · ${fmtDuration(e.durationMs)}`)),
-          h('span', { class: 'list-item__end' }, fmtVolume(e.volume)))))),
+          h('span', { class: 'list-item__end' }, fmtDuration(e.durationMs)))))),
       entry.skipped?.length ? h('p', { class: 'muted' }, `Skipped: ${entry.skipped.join(', ')}`) : null,
       saveBtnHost),
     actionBar(button({ label: 'Done', icon: 'check', variant: 'primary', size: 'lg', block: true, onClick: () => navigate('/') }))));

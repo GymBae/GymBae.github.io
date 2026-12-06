@@ -2,7 +2,7 @@
  * ui/home.js — Home screen: active workout banner, quick stats, last workout, recent PRs.
  */
 import * as store from '../store.js';
-import { h, fmtClock, fmtCountdown, fmtDate, fmtDuration, fmtVolume, fmtKg, plural } from '../utils.js';
+import { h, fmtClock, fmtCountdown, fmtDate, fmtDuration, fmtKg, plural } from '../utils.js';
 import { screen, body, actionBar, button, card, statTile, sectionTitle, badge } from '../components/ui.js';
 import { icon } from '../components/icons.js';
 import { navigate } from '../router.js';
@@ -25,8 +25,8 @@ export function render(root) {
   const cleanups = [];
 
   const hero = h('div', { class: 'hero' },
-    h('img', { src: 'icons/GymBae.png', alt: 'LiftLog', class: 'hero__logo' }),
-    h('p', { class: 'hero__eyebrow' }, greeting()),
+    h('img', { src: 'icons/logo.png', alt: 'GymBae', class: 'hero__logo', onError: (e) => e.target.remove() }),
+    h('p', { class: 'hero__eyebrow' }, greeting() + (d.settings.profile ? `, ${store.PROFILE_LABEL[d.settings.profile]}` : '')),
     h('h1', { class: 'hero__title screen-title', tabindex: '-1' }, a ? 'Your workout is waiting' : 'Ready to lift?'),
     h('p', { class: 'hero__text' }, a
       ? 'Pick up right where you left off.'
@@ -54,27 +54,12 @@ export function render(root) {
       icon('right')));
   }
 
-  /* First-run style picker */
-  if (!d.settings.onboarded) {
-    const pick = (style) => {
-      store.updateSettings({ style, onboarded: true });
-      applyTheme(store.get().settings, { animate: true });
-      navigate('/');
-    };
-    parts.push(card({ class: 'card--onboard' },
-      h('h2', { class: 'card__title' }, 'Pick your vibe'),
-      h('p', { class: 'muted' }, 'You can change style and light/dark mode any time in Settings.'),
-      h('div', { class: 'onboard-choices' },
-        button({ label: 'Girl', icon: 'heart', variant: 'secondary', onClick: () => pick('girl'), cls: 'onboard-choice onboard-choice--girl' }),
-        button({ label: 'Bro', icon: 'bolt', variant: 'secondary', onClick: () => pick('bro'), cls: 'onboard-choice onboard-choice--bro' }))));
-  }
-
   /* Stats */
   const t = totals();
   parts.push(h('div', { class: 'stats-grid' },
     statTile('This week', String(weekCount()), { ic: 'fire', accent: true }),
     statTile('Workouts', String(t.workouts), { ic: 'flag' }),
-    statTile('Total lifted', fmtVolume(t.volume), { ic: 'dumbbell' })));
+    statTile('Time trained', fmtDuration(t.timeMs), { ic: 'timer' })));
 
   /* Last workout */
   const last = d.history[0];
@@ -86,11 +71,11 @@ export function render(root) {
           h('strong', { class: 'card__title' }, last.planName),
           h('p', { class: 'muted' }, `${fmtDate(last.endedAt)} · ${fmtDuration(last.durationMs)} · ${plural(last.exercises.length, 'exercise')}`)),
         icon('right')),
-      h('p', { class: 'card__big' }, fmtVolume(last.totalVolume), h('span', { class: 'muted' }, ' volume'))));
+      h('p', { class: 'card__big' }, fmtDuration(last.durationMs), h('span', { class: 'muted' }, ' total time'))));
   }
 
   /* Recent PRs */
-  const prs = d.history.slice(0, 8).flatMap((w) => (w.prs || []).map((p) => ({ ...p, date: w.endedAt }))).slice(0, 4);
+  const prs = d.history.slice(0, 8).flatMap((w) => (w.prs || []).filter((p) => p.type === 'weight').map((p) => ({ ...p, date: w.endedAt }))).slice(0, 4);
   if (prs.length) {
     parts.push(sectionTitle('Recent records'));
     parts.push(h('ul', { class: 'list' }, prs.map((p) => h('li', null,
@@ -98,14 +83,15 @@ export function render(root) {
         icon('trophy', 'list-item__icon list-item__icon--gold'),
         h('span', { class: 'list-item__main' },
           h('strong', null, p.name),
-          h('span', { class: 'muted' }, p.type === 'weight' ? `Heaviest: ${fmtKg(p.value)}` : `Volume: ${fmtVolume(p.value)}`)),
+          h('span', { class: 'muted' }, `Heaviest: ${fmtKg(p.value)}`)),
         badge(fmtDate(p.date, { weekday: false }), 'neutral'))))));
   }
 
   /* Quick start from plans */
-  if (!a && d.plans.length) {
+  const mine = store.myPlans(d);
+  if (!a && mine.length) {
     parts.push(sectionTitle('Quick start'));
-    parts.push(h('div', { class: 'quick-plans' }, d.plans.slice(0, 4).map((p) =>
+    parts.push(h('div', { class: 'quick-plans' }, mine.slice(0, 4).map((p) =>
       h('button', { type: 'button', class: 'quick-plan', onClick: () => startPlan(p) },
         h('strong', null, p.name),
         h('span', { class: 'muted' }, plural(p.exercises.length, 'exercise')),

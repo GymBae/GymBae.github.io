@@ -11,7 +11,7 @@ import { navigate } from '../router.js';
 import { startPlan } from './startWorkout.js';
 
 export function render(root) {
-  const { plans } = store.get();
+  const plans = store.myPlans();
 
   const content = plans.length
     ? h('ul', { class: 'plan-list' }, plans.map((p) => h('li', { class: 'card plan-card' },

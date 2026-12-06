@@ -4,8 +4,8 @@
  *
  *   {
  *     schemaVersion: 1,
- *     settings: { restSeconds, sound, vibration, style, mode, onboarded },
- *     plans:    [ { id, name, createdAt, updatedAt, exercises: [ { id, name, sets, notes, gif } ] } ],
+ *     settings: { profile, restSeconds, exerciseRestSeconds, sound, vibration, style, mode },
+ *     plans:    [ { id, owner, name, createdAt, updatedAt, exercises: [ { id, name, sets, notes, gif } ] } ],
  *     workouts: { active: <in-progress workout or null> },
  *     history:  [ <finished workouts, newest first> ]
  *   }
@@ -18,8 +18,10 @@
 import { uid, clamp } from './utils.js';
 
 export const STORAGE_KEY = 'liftlog:data';
+export const PROFILES = ['ness', 'oussama'];
+export const PROFILE_LABEL = { ness: 'Ness', oussama: 'Oussama' };
 export const THEME_KEY = 'liftlog:theme'; // tiny mirror read by the inline script in index.html
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 let data = null;
 let loadIssue = null;
@@ -30,48 +32,25 @@ const errorListeners = new Set();
 
 export function defaultSettings() {
   return {
-    restSeconds: 120,
+    restSeconds: 120,          // rest between sets
+    exerciseRestSeconds: 180,  // rest after the last set of an exercise (before the next one)
     sound: true,
     vibration: true,
     style: 'girl', // 'girl' | 'bro'
     mode: 'auto',  // 'light' | 'dark' | 'auto'
     onboarded: false,
+    profile: null,             // 'ness' | 'oussama' | null (asked on first launch)
   };
 }
 
-/** Two sample plans loaded on first launch (they can be deleted like any other plan). */
-export function samplePlans() {
-  const now = Date.now();
-  const ex = (name, sets, notes = '') => ({ id: uid(), name, sets, notes, gif: null });
-  return [
-    {
-      id: uid(), name: 'Push Day', createdAt: now, updatedAt: now,
-      exercises: [
-        ex('Bench Press', 4, 'Shoulder blades pinched, feet planted.'),
-        ex('Overhead Press', 3, 'Squeeze glutes, don’t arch the lower back.'),
-        ex('Incline Dumbbell Press', 3),
-        ex('Lateral Raises', 3, 'Light weight, slow on the way down.'),
-        ex('Triceps Pushdown', 3),
-      ],
-    },
-    {
-      id: uid(), name: 'Leg Day', createdAt: now, updatedAt: now,
-      exercises: [
-        ex('Back Squat', 4, 'Brace before every rep. Depth over weight.'),
-        ex('Romanian Deadlift', 3, 'Hinge at the hips, soft knees.'),
-        ex('Leg Press', 3),
-        ex('Walking Lunges', 3),
-        ex('Standing Calf Raises', 4, 'Pause at the top.'),
-      ],
-    },
-  ];
-}
+/** Names of the old built-in sample plans (only used to clean them out of existing data). */
+const OLD_SAMPLE_NAMES = ['Push Day', 'Leg Day'];
 
 function createInitialData() {
   return {
     schemaVersion: SCHEMA_VERSION,
     settings: defaultSettings(),
-    plans: samplePlans(),
+    plans: [],
     workouts: { active: null },
     history: [],
   };
@@ -91,6 +70,14 @@ export function migrate(input) {
     // v0 → v1: first versioned format. Nothing to transform; normalize() fills in defaults.
     version = 1;
   }
+  if (version < 2) {
+    // v1 → v2: plans belong to a person (owner is filled in when a profile is chosen),
+    // and the untouched built-in sample plans are removed.
+    if (Array.isArray(d.plans)) {
+      d.plans = d.plans.filter((p) => !(isObj(p) && OLD_SAMPLE_NAMES.includes(p.name) && p.createdAt === p.updatedAt));
+    }
+    version = 2;
+  }
   // Example for later:
   // if (version < 2) { d.history.forEach((w) => { w.notes ??= ''; }); version = 2; }
 
@@ -103,24 +90,16 @@ function normalize(d) {
   const s = { ...defaultSettings(), ...(isObj(d.settings) ? d.settings : {}) };
   const settings = {
     restSeconds: clampInt(s.restSeconds, 15, 900, 120),
+    exerciseRestSeconds: clampInt(s.exerciseRestSeconds, 15, 900, 180),
     sound: s.sound !== false,
     vibration: s.vibration !== false,
     style: s.style === 'bro' ? 'bro' : 'girl',
     mode: ['light', 'dark', 'auto'].includes(s.mode) ? s.mode : 'auto',
     onboarded: !!s.onboarded,
+    profile: PROFILES.includes(s.profile) ? s.profile : null,
   };
 
-  const plans = (Array.isArray(d.plans) ? d.plans : [])
-    .filter((p) => isObj(p) && typeof p.name === 'string')
-    .map((p) => ({
-      id: typeof p.id === 'string' && p.id ? p.id : uid(),
-      name: p.name.trim().slice(0, 60) || 'Untitled plan',
-      createdAt: num(p.createdAt, Date.now()),
-      updatedAt: num(p.updatedAt, Date.now()),
-      exercises: (Array.isArray(p.exercises) ? p.exercises : [])
-        .filter((e) => isObj(e) && typeof e.name === 'string' && e.name.trim())
-        .map(normalizeExercise),
-    }));
+  const plans = sanitizePlans(d.plans);
 
   const history = (Array.isArray(d.history) ? d.history : [])
     .filter((w) => isObj(w) && Array.isArray(w.exercises))
@@ -141,11 +120,28 @@ function normalize(d) {
   return { schemaVersion: SCHEMA_VERSION, settings, plans, workouts: { active }, history };
 }
 
+/** Clean a list of plans (also used for plans downloaded from GitHub). */
+export function sanitizePlans(list, forceOwner = undefined) {
+  return (Array.isArray(list) ? list : [])
+    .filter((p) => isObj(p) && typeof p.name === 'string')
+    .map((p) => ({
+      id: typeof p.id === 'string' && p.id ? p.id : uid(),
+      owner: forceOwner !== undefined ? forceOwner : (PROFILES.includes(p.owner) ? p.owner : null),
+      name: p.name.trim().slice(0, 60) || 'Untitled plan',
+      createdAt: num(p.createdAt, Date.now()),
+      updatedAt: num(p.updatedAt, Date.now()),
+      exercises: (Array.isArray(p.exercises) ? p.exercises : [])
+        .filter((e) => isObj(e) && typeof e.name === 'string' && e.name.trim())
+        .map(normalizeExercise),
+    }));
+}
+
 function normalizeExercise(e) {
   return {
     id: typeof e.id === 'string' && e.id ? e.id : uid(),
     name: e.name.trim().slice(0, 60),
     sets: clampInt(e.sets, 0, 20, 0),
+    weight: Math.min(500, Math.max(0, Number(e.weight) || 0)),
     notes: typeof e.notes === 'string' ? e.notes.slice(0, 300) : '',
     gif: normalizeGif(e.gif),
   };
@@ -250,17 +246,40 @@ export function updateSettings(patch) {
   update((d) => { Object.assign(d.settings, patch); });
 }
 
+/** Plans of the current person only. */
+export function myPlans(d = data) {
+  const p = d.settings.profile;
+  return d.plans.filter((x) => x.owner === p);
+}
+
+const planListeners = new Set();
+/** Called (with the owner's name) after a plan is saved or deleted. Used for GitHub sync. */
+export function onPlansChanged(fn) { planListeners.add(fn); }
+const emitPlans = (owner) => planListeners.forEach((fn) => { try { fn(owner); } catch (e) { console.error(e); } });
+
 export function savePlan(plan) {
+  const owner = plan.owner ?? data.settings.profile;
   update((d) => {
-    const clean = { ...plan, name: plan.name.trim(), updatedAt: Date.now() };
+    const clean = { ...plan, owner, name: plan.name.trim(), updatedAt: Date.now() };
     const i = d.plans.findIndex((p) => p.id === plan.id);
     if (i >= 0) d.plans[i] = clean;
     else d.plans.push({ ...clean, createdAt: Date.now() });
   });
+  emitPlans(owner);
 }
 
 export function deletePlan(id) {
+  const owner = data.plans.find((p) => p.id === id)?.owner;
   update((d) => { d.plans = d.plans.filter((p) => p.id !== id); });
+  if (owner) emitPlans(owner);
+}
+
+/** Choose who is using the app. Plans that have no owner yet are adopted by this person. */
+export function setProfile(profile) {
+  update((d) => {
+    d.settings.profile = profile;
+    d.plans.forEach((p) => { if (!p.owner) p.owner = profile; });
+  });
 }
 
 export function deleteHistory(id) {
@@ -284,7 +303,7 @@ export function collectGifIds(d = data) {
 
 /** Build the object written to the backup file. */
 export function buildExport(media = {}) {
-  return { app: 'LiftLog', exportedAt: new Date().toISOString(), ...structuredClone(data), media };
+  return { app: 'GymBae', exportedAt: new Date().toISOString(), ...structuredClone(data), media };
 }
 
 /**
@@ -292,14 +311,14 @@ export function buildExport(media = {}) {
  * @returns {{ ok: true, data: object, media: object } | { ok: false, error: string }}
  */
 export function validateImport(obj) {
-  if (!isObj(obj)) return { ok: false, error: 'This file is not a LiftLog backup.' };
+  if (!isObj(obj)) return { ok: false, error: 'This file is not a GymBae backup.' };
   if (!('plans' in obj) && !('history' in obj) && !('settings' in obj)) {
-    return { ok: false, error: 'This JSON file does not contain LiftLog data (no plans, history or settings found).' };
+    return { ok: false, error: 'This JSON file does not contain GymBae data (no plans, history or settings found).' };
   }
   if ('plans' in obj && !Array.isArray(obj.plans)) return { ok: false, error: '"plans" must be a list.' };
   if ('history' in obj && !Array.isArray(obj.history)) return { ok: false, error: '"history" must be a list.' };
   if (Number.isInteger(obj.schemaVersion) && obj.schemaVersion > SCHEMA_VERSION) {
-    return { ok: false, error: 'This backup was made with a newer version of LiftLog. Update the app first.' };
+    return { ok: false, error: 'This backup was made with a newer version of GymBae. Update the app first.' };
   }
   try {
     const { media, app, exportedAt, ...rest } = structuredClone(obj);

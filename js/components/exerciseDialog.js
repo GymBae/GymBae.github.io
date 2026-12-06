@@ -22,6 +22,7 @@ export async function exerciseDialog(initial = null) {
     id: initial?.id ?? uid(),
     name: initial?.name ?? '',
     sets: initial?.sets ?? 3,
+    weight: initial?.weight ?? 0,
     notes: initial?.notes ?? '',
     gif: initial?.gif ? { ...initial.gif } : null,
   };
@@ -40,6 +41,7 @@ export async function exerciseDialog(initial = null) {
     nameInput.value = item.name;
     if (item.sets) setsStepper.set(item.sets);
     draft.sets = item.sets || draft.sets;
+    if (item.weight) { weightStepper.set(item.weight); draft.weight = item.weight; }
     if (item.notes) { notesInput.value = item.notes; }
     if (item.gif) gifPicker.set(item.gif);
     renderChips();
@@ -70,6 +72,10 @@ export async function exerciseDialog(initial = null) {
     value: draft.sets, min: 0, max: 20, label: 'Default number of sets', zeroLabel: '—',
     onChange: (v) => { draft.sets = v; },
   });
+  const weightStepper = createStepper({
+    value: draft.weight, min: 0, max: 500, step: 2.5, decimals: 2, unit: 'kg', label: 'Default weight in kilograms', zeroLabel: '—',
+    onChange: (v) => { draft.weight = v; },
+  });
   const notesInput = h('textarea', {
     id: 'ex-notes', class: 'input textarea', rows: 2, maxlength: 300, value: draft.notes,
     placeholder: 'Form cues, seat height, grip…',
@@ -88,6 +94,10 @@ export async function exerciseDialog(initial = null) {
       h('span', { class: 'field__label', id: 'ex-sets-label' }, 'Default sets (optional)'),
       h('div', { class: 'field__inline' }, setsStepper.el),
       h('p', { class: 'field__hint' }, '“—” means you decide when you start the workout.')),
+    h('div', { class: 'field' },
+      h('span', { class: 'field__label' }, 'Default weight (optional)'),
+      h('div', { class: 'field__inline' }, weightStepper.el),
+      h('p', { class: 'field__hint' }, 'Used to pre-fill every set when you start the workout. You can still change each set.')),
     h('div', { class: 'field' },
       h('label', { class: 'field__label', for: 'ex-notes' }, 'Notes (optional)'),
       notesInput),

@@ -12,12 +12,12 @@
  *   exercises: [ { id, name, notes, gif, status: 'pending'|'active'|'done'|'skipped',
  *                  statusBefore, sets: [ { id, label, reps, weight } ],
  *                  run: { setDurations[], restDurations[], startedAt, endedAt } | null,
- *                  result: null | { sets[], durationMs, restMs, volume, completedAt } } ]
+ *                  result: null | { sets[], durationMs, restMs, completedAt } } ]
  * }
  */
 import * as store from './store.js';
 import { uid, sum } from './utils.js';
-import { lastPerformance, computePRs, setsVolume } from './stats.js';
+import { lastPerformance, computePRs } from './stats.js';
 
 export const getActive = () => store.get().workouts.active;
 export const findEx = (a, id) => a?.exercises.find((e) => e.id === id) || null;
@@ -33,7 +33,7 @@ function nextLabel(rows) {
 }
 
 /** Planned rows for an exercise, pre-filled from the last time it was done. */
-export function buildRows(count, name) {
+export function buildRows(count, name, defaultWeight = 0) {
   const last = lastPerformance(name);
   const rows = [];
   for (let i = 0; i < count; i++) {
@@ -42,8 +42,9 @@ export function buildRows(count, name) {
     rows.push({
       id: uid(),
       label: src?.label ? String(src.label) : nextLabel(rows),
-      reps: src ? Number(src.reps) || 0 : prev?.reps ?? 10,
-      weight: src ? Number(src.weight) || 0 : prev?.weight ?? 0,
+      reps: src ? Number(src.reps) || 0 : prev?.reps ?? 12,
+      // A default weight set in the plan wins; otherwise reuse last time's weight.
+      weight: defaultWeight > 0 ? defaultWeight : src ? Number(src.weight) || 0 : prev?.weight ?? 0,
     });
   }
   return rows;
@@ -56,7 +57,7 @@ function makeSessionExercise(ex) {
     name: ex.name,
     notes: ex.notes || '',
     gif: ex.gif || null,
-    sets: buildRows(count, ex.name),
+    sets: buildRows(count, ex.name, Number(ex.weight) || 0),
     status: 'pending',
     statusBefore: 'pending',
     run: null,
@@ -105,7 +106,7 @@ export function setCount(exId, n) {
     if (!ex) return;
     while (ex.sets.length < n) {
       const prev = ex.sets[ex.sets.length - 1];
-      ex.sets.push({ id: uid(), label: nextLabel(ex.sets), reps: prev?.reps ?? 10, weight: prev?.weight ?? 0 });
+      ex.sets.push({ id: uid(), label: nextLabel(ex.sets), reps: prev?.reps ?? 12, weight: prev?.weight ?? 0 });
     }
     if (ex.sets.length > n) ex.sets.length = n;
   });
@@ -176,14 +177,19 @@ export function startSet() {
   });
 }
 
-/** Stop the set stopwatch and start the (mandatory) rest countdown. */
-export function finishSet(restSeconds) {
+/**
+ * Stop the set stopwatch and start the (mandatory) rest countdown.
+ * After the LAST set of an exercise the longer between-exercises rest is used.
+ */
+export function finishSet(setRestSeconds, exerciseRestSeconds = setRestSeconds) {
   const t = Date.now();
   mutate((a) => {
     const c = a.cur;
     if (!c || c.state !== 'working') return;
     const ex = findEx(a, c.exId);
     ex.run.setDurations[c.setIndex] = t - c.setStartedAt;
+    const lastSet = c.setIndex >= ex.sets.length - 1;
+    const restSeconds = lastSet ? exerciseRestSeconds : setRestSeconds;
     c.state = 'resting';
     c.setStartedAt = null;
     c.restStartedAt = t;
@@ -248,7 +254,6 @@ export function saveRecap(rows) {
       sets,
       durationMs: Math.max(0, (run.endedAt || Date.now()) - (run.startedAt || Date.now())),
       restMs: sum(run.restDurations),
-      volume: setsVolume(sets),
       completedAt: Date.now(),
     };
     ex.status = 'done';
@@ -277,17 +282,16 @@ export function finishWorkout() {
     sets: e.result.sets,
     durationMs: e.result.durationMs,
     restMs: e.result.restMs,
-    volume: e.result.volume,
   }));
   const entry = {
     id: uid(),
     planId: a.planId,
     planName: a.name,
     adHoc: a.adHoc,
+    profile: store.get().settings.profile,
     startedAt,
     endedAt,
     durationMs: endedAt - startedAt,
-    totalVolume: sum(exercises.map((e) => e.volume)),
     exercises,
     skipped: a.exercises.filter((e) => e.status !== 'done').map((e) => e.name),
     prs: computePRs(exercises, d.history),

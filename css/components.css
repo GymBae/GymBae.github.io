@@ -103,6 +103,38 @@ body.no-nav .action-bar { bottom: 0; padding-bottom: calc(12px + var(--safe-b));
 .action-bar__inner { display: flex; gap: 10px; }
 .action-bar__inner > .btn { flex: 1 1 0; }
 
+/* ---------------------------------------------------------------- floating "workout in progress" bar
+   Sticky at the very top of every screen (except the workout) so it never covers the bottom buttons. */
+.workout-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: var(--content-w);
+  min-height: calc(48px + var(--safe-t));
+  margin: 0 auto;
+  padding: var(--safe-t) var(--gutter) 0;
+  background: var(--primary);
+  color: var(--on-primary);
+  text-align: left;
+  box-shadow: var(--shadow);
+  animation: bar-in 260ms var(--ease) both;
+}
+[data-style="girl"] .workout-bar { background-image: linear-gradient(135deg, var(--primary), var(--primary-2)); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+[data-style="bro"] .workout-bar { border-bottom: 3px solid var(--accent); }
+.workout-bar .pulse-dot { background: var(--on-primary); animation-name: ping-light; }
+.workout-bar__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.workout-bar__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workout-bar__status { font-size: .85rem; opacity: .95; }
+.workout-bar__go { display: inline-flex; align-items: center; gap: 2px; font-weight: 800; font-size: .9rem; }
+.workout-bar:active { filter: brightness(.95); }
+/* headers stick under the bar */
+body.has-bar .screen-header { top: calc(48px + var(--safe-t)); padding-top: 10px; }
+@media (min-width: 960px) { .workout-bar { max-width: none; } }
+
 /* ---------------------------------------------------------------- bottom navigation */
 .bottom-nav {
   position: fixed;
@@ -993,3 +1025,11 @@ body.no-nav .toasts { bottom: calc(var(--safe-b) + 96px); }
 .confetti__piece.c1 { background: var(--confetti-2); }
 .confetti__piece.c2 { background: var(--confetti-3); }
 .confetti__piece.c3 { background: var(--confetti-4); }
+
+/* ---------------------------------------------------------------- GitHub sync status */
+.sync-status { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); font-weight: 600; font-size: .92rem; }
+.sync-status .icon { margin-top: 1px; }
+.sync-status--ok { background: var(--success-soft); color: var(--success-text); }
+.sync-status--error { background: var(--warning-soft); color: var(--danger-text); }
+.sync-status--pending, .sync-status--syncing { background: var(--accent-soft); color: var(--accent-text); }
+.modal--profile .btn { min-height: 64px; font-size: 1.1rem; }

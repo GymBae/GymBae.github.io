@@ -65,7 +65,7 @@ export function exerciseView(host, a, { refresh }) {
     ringWrap = h('div', { class: 'rest-ring', role: 'timer', 'aria-live': 'off', 'aria-label': 'Rest time remaining' },
       svg,
       h('div', { class: 'rest-ring__center' },
-        h('span', { class: 'rest-ring__label' }, 'Rest'),
+        h('span', { class: 'rest-ring__label' }, isLastSet ? 'Exercise rest' : 'Rest'),
         timerText,
         h('span', { class: 'rest-ring__next' }, isLastSet ? 'then: recap' : `next: ${ex.sets[c.setIndex + 1]?.label ?? ''}`)));
     timerPanel = h('div', { class: 'timer-panel timer-panel--rest' },
@@ -129,7 +129,7 @@ export function exerciseView(host, a, { refresh }) {
       }),
     ];
   } else if (c.state === 'working') {
-    actions = [button({ label: 'Done', icon: 'check', variant: 'success', size: 'lg', block: true, onClick: () => { unlockAudio(); ws.finishSet(store.get().settings.restSeconds); } })];
+    actions = [button({ label: 'Done', icon: 'check', variant: 'success', size: 'lg', block: true, onClick: () => { unlockAudio(); const st = store.get().settings; ws.finishSet(st.restSeconds, st.exerciseRestSeconds); } })];
   } else if (c.state === 'resting') {
     actions = [button({
       label: isLastSet ? 'Next exercise' : 'Start next set', icon: 'lock', variant: 'primary', size: 'lg', block: true,

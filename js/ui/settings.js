@@ -1,6 +1,6 @@
 /**
- * ui/settings.js — rest time, sound, vibration, style, mode and data
- * (export / import / reset).
+ * ui/settings.js — who is using the app, theme, rest times, sound, vibration,
+ * GitHub backup of plans and data (export / import / reset).
  */
 import * as store from '../store.js';
 import { h, fmtClock, isoDate, downloadFile, plural } from '../utils.js';
@@ -12,6 +12,8 @@ import { applyTheme } from '../theme.js';
 import { playTestSound, vibrate, vibrationSupported, audioSupported, unlockAudio } from '../audio.js';
 import { exportMedia, importMedia, clearGifs, storageEstimate } from '../gifstore.js';
 import { navigate } from '../router.js';
+import { githubCard } from './githubCard.js';
+import { syncProfile } from '../sync.js';
 
 export function render(root) {
   const s = store.get().settings;
@@ -23,9 +25,15 @@ export function render(root) {
 
   /* ---- rest ---- */
   const rest = createStepper({
-    value: s.restSeconds, min: 15, max: 600, step: 15, label: 'Default rest time',
+    value: s.restSeconds, min: 15, max: 600, step: 15, label: 'Rest between sets',
     format: (v) => fmtClock(v * 1000), unit: 'min',
     onChange: (v) => store.updateSettings({ restSeconds: v }),
+  });
+
+  const exerciseRest = createStepper({
+    value: s.exerciseRestSeconds, min: 15, max: 900, step: 15, label: 'Rest between exercises',
+    format: (v) => fmtClock(v * 1000), unit: 'min',
+    onChange: (v) => store.updateSettings({ exerciseRestSeconds: v }),
   });
 
   /* ---- data ---- */
@@ -46,7 +54,7 @@ export function render(root) {
       catch { toast('Uploaded GIFs could not be included.', { type: 'error' }); }
     }
     const json = JSON.stringify(store.buildExport(media), null, 2);
-    downloadFile(`liftlog-backup-${isoDate()}.json`, json, 'application/json');
+    downloadFile(`gymbae-backup-${isoDate()}.json`, json, 'application/json');
     toast('Backup downloaded', { type: 'success' });
   }
 
@@ -58,7 +66,7 @@ export function render(root) {
     try {
       parsed = JSON.parse(await file.text());
     } catch {
-      alertDialog({ title: 'Can’t read this file', message: 'That file isn’t valid JSON. Choose a backup exported from LiftLog.' });
+      alertDialog({ title: 'Can’t read this file', message: 'That file isn’t valid JSON. Choose a backup exported from GymBae.' });
       return;
     }
     const res = store.validateImport(parsed);
@@ -97,6 +105,22 @@ export function render(root) {
   root.append(screen('',
     header({ title: 'Settings' }),
     body(
+      sectionTitle('Who’s training'),
+      card({ class: 'settings-card' },
+        segmented({
+          legend: 'Profile', name: 'profile', value: s.profile || 'ness',
+          options: [{ value: 'ness', label: 'Ness', icon: 'heart' }, { value: 'oussama', label: 'Oussama', icon: 'bolt' }],
+          onChange: async (who) => {
+            store.setProfile(who);
+            // each person gets their own default theme when switching
+            setTheme({ style: who === 'ness' ? 'girl' : 'bro', mode: 'dark' });
+            await syncProfile(who);
+            toast(`Hi ${store.PROFILE_LABEL[who]}!`, { type: 'success' });
+            navigate('/settings');
+          },
+        }),
+        h('p', { class: 'field__hint' }, 'Plans are shown per person. Switching changes the theme to that person’s default.')),
+
       sectionTitle('Look'),
       card({ class: 'settings-card' },
         segmented({
@@ -115,9 +139,14 @@ export function render(root) {
       card({ class: 'settings-card' },
         h('div', { class: 'setting-row' },
           h('div', null,
-            h('span', { class: 'setting-row__label', id: 'rest-label' }, 'Default rest time'),
+            h('span', { class: 'setting-row__label', id: 'rest-label' }, 'Rest between sets'),
             h('span', { class: 'field__hint' }, 'Rest can’t be skipped — only extended.')),
           rest.el),
+        h('div', { class: 'setting-row' },
+          h('div', null,
+            h('span', { class: 'setting-row__label' }, 'Rest between exercises'),
+            h('span', { class: 'field__hint' }, 'After the last set of an exercise, before the next one.')),
+          exerciseRest.el),
         toggle({
           label: 'Sound', description: audioSupported() ? 'Chime when rest is over' : 'Not supported in this browser',
           checked: s.sound, ic: 'volume', onChange: (v) => store.updateSettings({ sound: v }),
@@ -127,6 +156,9 @@ export function render(root) {
           label: 'Vibration', description: vibrationSupported() ? 'Buzz when rest is over' : 'Not supported on this device',
           checked: s.vibration, ic: 'vibrate', onChange: (v) => { store.updateSettings({ vibration: v }); if (v) vibrate(200); },
         })),
+
+      sectionTitle('GitHub backup of plans'),
+      githubCard(),
 
       sectionTitle('Your data'),
       card({ class: 'settings-card' },
@@ -138,5 +170,5 @@ export function render(root) {
         button({ label: 'Reset all data', icon: 'reset', variant: 'ghost', block: true, onClick: doReset, cls: 'btn--danger-text' }),
         storageInfo),
 
-      h('p', { class: 'about muted' }, `LiftLog · data format v${store.SCHEMA_VERSION} · works offline`))));
+      h('p', { class: 'about muted' }, `GymBae · data format v${store.SCHEMA_VERSION} · works offline`))));
 }

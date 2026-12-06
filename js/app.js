@@ -12,6 +12,8 @@ import { gcGifs } from './gifstore.js';
 import { discardWorkout } from './workoutState.js';
 import { h, fmtTime, downloadFile } from './utils.js';
 import { toast } from './components/toast.js';
+import { initWorkoutBar, setBarRoute } from './components/workoutBar.js';
+import { initSync, syncProfile } from './sync.js';
 import { openModal, confirmDialog } from './components/modal.js';
 
 import * as home from './ui/home.js';
@@ -55,8 +57,10 @@ function onNavigate(path) {
   });
   // Full-screen workout: hide the bottom nav so the action buttons sit at the bottom.
   document.body.classList.toggle('no-nav', section === 'workout');
+  setBarRoute(path);
 }
 
+initWorkoutBar();
 startRouter(document.getElementById('app'), { onNavigate });
 startEngine();
 
@@ -66,14 +70,43 @@ window.addEventListener('pointerdown', unlock, { once: true, capture: true });
 window.addEventListener('keydown', unlock, { once: true, capture: true });
 
 /* ---- startup checks ---- */
+/** Re-draw the current screen if it shows plans (after a pull from GitHub changed them). */
+function refreshPlanScreens() {
+  const p = getPath();
+  if (p === '/' || p === '/plans' || p === '/start') navigate(p);
+}
+
+/** First launch only: ask who is using the app and pick that person's default theme. */
+async function chooseProfile() {
+  const who = await openModal({
+    title: 'Who’s training?',
+    dismissible: false,
+    className: 'modal--profile',
+    body: h('p', { class: 'modal__text' }, 'Pick your name. Your plans and theme are kept separate from the other person’s.'),
+    actions: [
+      { label: 'Ness', icon: 'heart', variant: 'primary', value: 'ness', autofocus: true },
+      { label: 'Oussama', icon: 'bolt', variant: 'primary', value: 'oussama' },
+    ],
+  });
+  store.setProfile(who);
+  // Ness → Girl · Dark, Oussama → Bro · Dark (both can change it later in Settings)
+  store.updateSettings({ style: who === 'ness' ? 'girl' : 'bro', mode: 'dark', onboarded: true });
+  applyTheme(store.get().settings, { animate: true });
+  navigate('/');
+}
+
 (async function startupChecks() {
+  initSync();
+  if (!store.get().settings.profile) await chooseProfile();
+  // Fetch the latest plans from GitHub in the background.
+  syncProfile(store.get().settings.profile).then((changed) => { if (changed) refreshPlanScreens(); });
   const issue = store.getLoadIssue();
   if (issue?.type === 'corrupt') {
     await openModal({
       title: 'Your saved data couldn’t be read',
-      body: h('p', { class: 'modal__text' }, 'The data on this device was damaged, so LiftLog started fresh with the sample plans. You can download the damaged data (for example to repair it) or restore a backup from Settings → Import data.'),
+      body: h('p', { class: 'modal__text' }, 'The data on this device was damaged, so GymBae started fresh with the sample plans. You can download the damaged data (for example to repair it) or restore a backup from Settings → Import data.'),
       actions: [
-        { label: 'Download damaged data', onClick: () => { downloadFile('liftlog-damaged-data.txt', issue.raw, 'text/plain'); return false; } },
+        { label: 'Download damaged data', onClick: () => { downloadFile('gymbae-damaged-data.txt', issue.raw, 'text/plain'); return false; } },
         { label: 'OK', variant: 'primary', value: true },
       ],
     });
